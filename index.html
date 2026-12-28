@@ -678,6 +678,23 @@
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
       }
 
+      // Hoisted helpers (must exist before loadInitialState / normalizeState run)
+      function fmt(n, dec = 0) {
+        return Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—';
+      }
+      function fmtSigned(n, dec = 1) {
+        return !Number.isFinite(n) ? '—' : `${n >= 0 ? '+' : ''}${fmt(n, dec)}`;
+      }
+      function numOr(v, fb = 0) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fb;
+      }
+      function parseNullableNum(v) {
+        if (v === '' || v === null || v === undefined) return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      }
+
       const STORAGE_PREFIX = 'bf_caster_optimizer_v1_';
       const LAST_STATE_KEY = STORAGE_PREFIX + 'LAST_STATE';
       const LAST_TAB_KEY = STORAGE_PREFIX + 'LAST_TAB';
@@ -688,7 +705,7 @@
           try {
             const parsed = JSON.parse(lastRaw);
             return normalizeState(parsed, parsed.date || getTodayISO());
-          } catch (e) {}
+          } catch (e) { console.warn('Failed to restore LAST_STATE:', e); }
         }
         return loadStateForDate(getTodayISO());
       }
@@ -734,7 +751,7 @@
         if (saved) {
           try {
             return normalizeState(JSON.parse(saved), dateStr);
-          } catch (e) {}
+          } catch (e) { console.warn('Failed to restore date state:', e); }
         }
         const st = DEFAULT_STATE();
         st.date = dateStr;
@@ -760,15 +777,7 @@
         }, duration);
       }
 
-      // Formatting helpers
-      const fmt = (n, dec = 0) => Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—';
-      const fmtSigned = (n, dec = 1) => !Number.isFinite(n) ? '—' : `${n >= 0 ? '+' : ''}${fmt(n, dec)}`;
-      const numOr = (v, fb = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fb; };
-      const parseNullableNum = (v) => {
-        if (v === '' || v === null || v === undefined) return null;
-        const n = Number(v);
-        return Number.isFinite(n) ? n : null;
-      };
+      // Formatting helpers hoisted near top of script for safe initial load
 
       function getGradeLimits(name) {
         const found = state.grades.find(g => g.name === name);
